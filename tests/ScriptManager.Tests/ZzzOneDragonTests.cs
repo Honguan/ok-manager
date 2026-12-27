@@ -261,6 +261,26 @@ public sealed class ZzzOneDragonTests : IDisposable
         Assert.Null(bad);
     }
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern uint GetACP();
+
+    [Fact]
+    public void ProcessOutputEncoding_AnsiFollowsSystemCodePageNotCulture()
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            // ja-JP maps to ANSI code page 932.
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("ja-JP");
+            var ansi = ProcessOutputEncoding.Resolve("ansi", out _);
+            Assert.Equal((int)GetACP(), ansi!.CodePage);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_tempRoot, recursive: true); } catch { }
